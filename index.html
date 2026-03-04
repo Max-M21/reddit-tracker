@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reddit Launch Tracker — ChaseInvoices</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0b;
+    --surface: #141416;
+    --surface-2: #1c1c20;
+    --surface-3: #252529;
+    --border: #2a2a30;
+    --border-hover: #3a3a42;
+    --text: #e8e8ed;
+    --text-dim: #8b8b96;
+    --text-muted: #5c5c66;
+    --accent: #6366f1;
+    --accent-dim: #4f46e5;
+    --accent-glow: rgba(99, 102, 241, 0.15);
+    --green: #22c55e;
+    --green-dim: rgba(34, 197, 94, 0.15);
+    --orange: #f59e0b;
+    --orange-dim: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-dim: rgba(239, 68, 68, 0.15);
+    --reddit: #ff4500;
+    --reddit-dim: rgba(255, 69, 0, 0.12);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .app { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  /* ============ HEADER ============ */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 0 32px; border-bottom: 1px solid var(--border);
+    margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 42px; height: 42px; background: var(--reddit-dim);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--reddit); }
+  .header-subtitle { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ============ STATS BAR ============ */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+  .stat-value.karma { color: var(--accent); }
+  .stat-value.comments { color: var(--green); }
+  .stat-value.posts { color: var(--reddit); }
+  .stat-value.streak { color: var(--orange); }
+  .stat-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ============ PROGRESS TRACK ============ */
+  .progress-section { margin-bottom: 32px; }
+  .progress-track {
+    display: flex; gap: 6px; align-items: center; padding: 6px 0;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .progress-track::-webkit-scrollbar { display: none; }
+  .day-dot {
+    flex-shrink: 0; width: 56px; height: 56px;
+    border-radius: 14px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s ease;
+    border: 2px solid var(--border); background: var(--surface);
+    font-size: 11px; color: var(--text-dim); gap: 2px; position: relative;
+  }
+  .day-dot .day-num { font-size: 16px; font-weight: 700; color: var(--text); }
+  .day-dot:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+  .day-dot.active { border-color: var(--accent); background: var(--accent-glow); }
+  .day-dot.active .day-num { color: var(--accent); }
+  .day-dot.completed { border-color: var(--green); background: var(--green-dim); }
+  .day-dot.completed .day-num { color: var(--green); }
+  .day-dot.completed::after {
+    content: '✓'; position: absolute; top: -4px; right: -4px;
+    width: 16px; height: 16px; background: var(--green);
+    border-radius: 50%; font-size: 10px; display: flex;
+    align-items: center; justify-content: center; color: #000; font-weight: 700;
+  }
+  .progress-connector { flex-shrink: 0; width: 12px; height: 2px; background: var(--border); border-radius: 1px; }
+  .progress-connector.done { background: var(--green); }
+
+  /* ============ DAY PANEL ============ */
+  .day-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+  .day-header {
+    padding: 24px 28px 20px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .day-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .day-theme {
+    display: inline-block; font-size: 12px; color: var(--accent);
+    background: var(--accent-glow); padding: 4px 10px;
+    border-radius: 6px; margin-top: 6px;
+  }
+  .day-status-btn {
+    padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-dim);
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .day-status-btn:hover { border-color: var(--green); color: var(--green); }
+  .day-status-btn.done { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+
+  .day-content { padding: 24px 28px; }
+
+  /* ============ TASKS ============ */
+  .task-section { margin-bottom: 24px; }
+  .task-section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .task-section-title {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--text-muted); font-weight: 600;
+  }
+  .task {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px; border-radius: 10px;
+    transition: background 0.15s; margin-bottom: 4px;
+    position: relative; group: task;
+  }
+  .task:hover { background: var(--surface-2); }
+  .task input[type="checkbox"] { display: none; }
+  .task-check {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px;
+    border: 2px solid var(--border); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; margin-top: 1px;
+  }
+  .task-check:hover { border-color: var(--accent); }
+  .task input:checked + .task-check {
+    background: var(--green); border-color: var(--green);
+  }
+  .task input:checked + .task-check::after {
+    content: '✓'; color: #000; font-size: 13px; font-weight: 700;
+  }
+  .task input:checked ~ .task-text { opacity: 0.5; text-decoration: line-through; }
+  .task-text { font-size: 14px; line-height: 1.55; color: var(--text); flex: 1; }
+  .task-sub { font-size: 12px; color: var(--text-dim); }
+  .task-actions {
+    display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .task:hover .task-actions { opacity: 1; }
+  .task-action-btn {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--surface-3);
+    color: var(--text-muted); cursor: pointer; display: flex;
+    align-items: center; justify-content: center; font-size: 13px;
+    transition: all 0.15s;
+  }
+  .task-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .task-action-btn.delete:hover { border-color: var(--red); color: var(--red); }
+
+  /* ============ EDIT MODE ============ */
+  .edit-row {
+    background: var(--surface-2); border: 1px solid var(--accent);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 6px;
+  }
+  .edit-row-inputs { display: flex; flex-direction: column; gap: 10px; }
+  .edit-text-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); padding: 10px 12px;
+    font-size: 13px; font-family: inherit; line-height: 1.5;
+  }
+  .edit-text-input:focus { outline: none; border-color: var(--accent); }
+  .edit-selects { display: flex; gap: 8px; flex-wrap: wrap; }
+  .edit-select {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 7px 10px; border-radius: 6px;
+    font-size: 12px; font-family: inherit; cursor: pointer;
+  }
+  .edit-select:focus { outline: none; border-color: var(--accent); }
+  .edit-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .edit-btn {
+    padding: 6px 14px; border-radius: 6px; border: none;
+    font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .edit-btn-save { background: var(--accent); color: #fff; }
+  .edit-btn-save:hover { background: var(--accent-dim); }
+  .edit-btn-cancel { background: var(--surface-3); color: var(--text-dim); border: 1px solid var(--border); }
+  .edit-btn-cancel:hover { color: var(--text); }
+  .edit-btn-reset { background: none; color: var(--text-muted); border: none; font-size: 11px; cursor: pointer; margin-left: auto; }
+  .edit-btn-reset:hover { color: var(--orange); }
+
+  /* ============ ADD BUTTONS ============ */
+  .add-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 8px;
+    border: 1px dashed var(--border); background: none;
+    color: var(--text-muted); font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ============ SUBREDDIT TAGS ============ */
+  .sub-tag {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px; margin-right: 4px;
+    background: var(--reddit-dim); color: var(--reddit);
+  }
+
+  /* ============ REDDIT FINDER ============ */
+  .finder-section {
+    margin-bottom: 24px; padding: 20px;
+    background: linear-gradient(135deg, rgba(255, 69, 0, 0.06), rgba(255, 69, 0, 0.02));
+    border: 1px solid rgba(255, 69, 0, 0.15);
+    border-radius: 14px;
+  }
+  .finder-title {
+    font-size: 15px; font-weight: 600; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px; color: var(--text);
+  }
+  .finder-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 16px; }
+  .finder-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .finder-select {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 8px;
+    font-size: 12px; font-family: inherit; cursor: pointer;
+  }
+  .finder-select:focus { outline: none; border-color: var(--accent); }
+  .finder-subs {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px;
+  }
+  .finder-sub-chip {
+    padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-dim);
+  }
+  .finder-sub-chip.active {
+    background: var(--reddit-dim); color: var(--reddit);
+    border-color: rgba(255, 69, 0, 0.3);
+  }
+  .finder-sub-chip:hover { border-color: var(--reddit); }
+  .finder-go-btn {
+    padding: 9px 20px; border-radius: 8px; border: none;
+    background: var(--reddit); color: #fff; font-size: 13px;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+  }
+  .finder-go-btn:hover { background: #e03d00; }
+  .finder-quick-btn {
+    padding: 4px 10px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--surface-3); color: var(--text-muted);
+    font-size: 11px; cursor: pointer; font-family: inherit;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .finder-quick-btn:hover { border-color: var(--reddit); color: var(--reddit); }
+  .finder-links {
+    display: none; flex-wrap: wrap; gap: 6px; margin-top: 12px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .finder-links.show { display: flex; }
+  .finder-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 12px; border-radius: 6px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--reddit); font-size: 12px; font-weight: 600;
+    text-decoration: none; transition: all 0.15s;
+  }
+  .finder-link:hover { border-color: var(--reddit); background: var(--reddit-dim); }
+
+  /* ============ LOG AREA ============ */
+  .log-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .log-title {
+    font-size: 16px; font-weight: 600; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .log-subtitle { font-size: 13px; color: var(--text-dim); margin-bottom: 14px; }
+
+  .log-entries { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .log-entry {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px; position: relative;
+  }
+  .log-entry-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .log-entry-meta { font-size: 11px; color: var(--text-muted); }
+  .log-entry-sub { font-size: 12px; font-weight: 600; color: var(--reddit); }
+  .log-entry-text { font-size: 13px; line-height: 1.6; color: var(--text); white-space: pre-wrap; }
+  .log-entry-delete {
+    position: absolute; top: 10px; right: 12px;
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 14px; opacity: 0; transition: opacity 0.2s;
+    padding: 4px;
+  }
+  .log-entry:hover .log-entry-delete { opacity: 1; }
+  .log-entry-delete:hover { color: var(--red); }
+
+  .log-input-area {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-top: 12px;
+  }
+  .log-input-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .log-select {
+    background: var(--surface-3); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 8px;
+    font-size: 13px; font-family: inherit; cursor: pointer; min-width: 160px;
+  }
+  .log-select:focus { outline: none; border-color: var(--accent); }
+  .log-type-select { min-width: 130px; }
+  .log-textarea {
+    width: 100%; min-height: 100px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); padding: 12px 14px; font-size: 13px;
+    font-family: inherit; line-height: 1.6; resize: vertical;
+  }
+  .log-textarea:focus { outline: none; border-color: var(--accent); }
+  .log-textarea::placeholder { color: var(--text-muted); }
+
+  .log-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+  .btn {
+    padding: 9px 18px; border-radius: 8px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: all 0.2s; display: flex;
+    align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dim); }
+  .btn-secondary { background: var(--surface-3); color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+  .btn-claude { background: #d4a574; color: #1a1a1a; }
+  .btn-claude:hover { background: #c4955e; }
+  .btn-danger { background: var(--red-dim); color: var(--red); }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+
+  /* ============ CLAUDE FEEDBACK PANEL ============ */
+  .claude-section {
+    margin-top: 28px; padding: 20px 24px;
+    background: linear-gradient(135deg, rgba(212, 165, 116, 0.08), rgba(99, 102, 241, 0.06));
+    border: 1px solid rgba(212, 165, 116, 0.2);
+    border-radius: 14px;
+  }
+  .claude-section-title {
+    font-size: 15px; font-weight: 600; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .claude-section-sub { font-size: 12px; color: var(--text-dim); margin-bottom: 14px; }
+  .claude-prompt-preview {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; font-size: 12px;
+    color: var(--text-dim); line-height: 1.6; max-height: 150px;
+    overflow-y: auto; white-space: pre-wrap; margin-bottom: 12px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+  .claude-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ============ TIPS PANEL ============ */
+  .tips-panel {
+    margin-top: 24px; padding: 18px 20px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .tips-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .tip {
+    font-size: 13px; color: var(--text-dim); line-height: 1.6;
+    padding: 6px 0; display: flex; gap: 8px;
+  }
+  .tip::before { content: '→'; color: var(--accent); flex-shrink: 0; font-weight: 700; }
+
+  /* ============ EXAMPLE COMMENTS ============ */
+  .example-section { margin-top: 8px; }
+  .example-toggle {
+    font-size: 13px; color: var(--accent); cursor: pointer;
+    background: none; border: none; font-family: inherit;
+    font-weight: 500; display: flex; align-items: center; gap: 6px;
+    padding: 6px 0;
+  }
+  .example-toggle:hover { text-decoration: underline; }
+  .example-content {
+    display: none; margin-top: 10px; padding: 14px 16px;
+    background: var(--surface-2); border-radius: 10px;
+    border-left: 3px solid var(--accent);
+  }
+  .example-content.show { display: block; }
+  .example-comment {
+    font-size: 13px; line-height: 1.6; color: var(--text);
+    font-style: italic; white-space: pre-wrap;
+  }
+  .example-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ============ KARMA INPUT ============ */
+  .karma-input-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 0; border-top: 1px solid var(--border); margin-top: 16px;
+  }
+  .karma-input-label { font-size: 13px; color: var(--text-dim); font-weight: 500; }
+  .karma-input {
+    width: 90px; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); padding: 8px 10px;
+    font-size: 15px; font-weight: 600; font-family: inherit; text-align: center;
+  }
+  .karma-input:focus { outline: none; border-color: var(--accent); }
+  .karma-save {
+    padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface-3); color: var(--text-dim);
+    font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  .karma-save:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ============ TOAST ============ */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 20px;
+    font-size: 13px; color: var(--text); z-index: 1000;
+    transform: translateY(100px); opacity: 0; transition: all 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--green); }
+
+  /* ============ COMMENT GUIDE CARD ============ */
+  .comment-card {
+    padding: 14px 16px; border-radius: 10px; margin-bottom: 6px;
+    transition: background 0.15s; position: relative;
+  }
+  .comment-card:hover { background: var(--surface-2); }
+  .comment-card-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .comment-card-actions {
+    display: flex; gap: 4px; margin-left: auto;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .comment-card:hover .comment-card-actions { opacity: 1; }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 640px) {
+    .app { padding: 16px 14px 60px; }
+    .header h1 { font-size: 18px; }
+    .day-content { padding: 18px 16px; }
+    .day-header { padding: 18px 16px 14px; }
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .day-dot { width: 46px; height: 46px; border-radius: 10px; }
+    .day-dot .day-num { font-size: 14px; }
+    .task-actions, .comment-card-actions { opacity: 1; }
+    .finder-section { padding: 14px; }
+  }
+
+  .reset-area { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); text-align: center; }
+  .reset-area .btn { display: inline-flex; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">🎯</div>
+      <div>
+        <h1>Reddit Launch <span>Tracker</span></h1>
+        <div class="header-subtitle">ChaseInvoices — 10-Day Warm-Up</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">Current Karma</div>
+      <div class="stat-value karma" id="totalKarma">0</div>
+      <div class="stat-sub">Update daily</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Comments Logged</div>
+      <div class="stat-value comments" id="totalComments">0</div>
+      <div class="stat-sub">across all days</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Posts Made</div>
+      <div class="stat-value posts" id="totalPosts">0</div>
+      <div class="stat-sub">goal: 2 by day 10</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Day Streak</div>
+      <div class="stat-value streak" id="dayStreak">0</div>
+      <div class="stat-sub">consecutive days</div>
+    </div>
+  </div>
+
+  <div class="progress-section">
+    <div class="progress-track" id="progressTrack"></div>
+  </div>
+
+  <div class="day-panel" id="dayPanel"></div>
+
+  <div class="reset-area">
+    <button class="btn btn-danger" onclick="resetAll()">Reset All Progress</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ DEFAULT DAY DATA ============
+const DEFAULT_DAYS = [
+  {
+    day: 1, title: "Day 1 — Join & Observe", theme: "Get the lay of the land. No posting.",
+    targetComments: 3,
+    tasks: [
+      { id: "d1t1", text: "Subscribe to all 10 target subreddits", sub: "" },
+      { id: "d1t2", text: "Read Top > Past Month (top 5 posts) in each sub — note what works", sub: "" },
+      { id: "d1t3", text: "Read the sidebar rules of each sub — note promo rules and flair requirements", sub: "" },
+    ],
+    comments: [
+      { id: "d1c1", sub: "r/smallbusiness", type: "comment", desc: "Find a post about clients not paying on time. Share genuine advice from experience.", example: "I dealt with this for two years freelancing. What finally helped was being really explicit about payment terms upfront — net 15 instead of net 30, and sending a reminder the day before it's due. Still had some slip through but it cut the problem in half." },
+      { id: "d1c2", sub: "r/Entrepreneur", type: "comment", desc: "Find a 'just starting out' post. Share one specific, honest piece of advice.", example: "The thing that surprised me most was how much time goes into stuff that isn't building the product. I thought I'd spend 90% of my time coding and it's more like 50%. The other half is figuring out positioning, talking to potential users, and dealing with boring ops stuff." },
+      { id: "d1c3", sub: "r/freelance", type: "comment", desc: "Find a post about invoicing or client management. Share your pain point.", example: "Late payments were the thing that almost made me quit freelancing. Not the work itself — the chasing. I'd finish a project, send an invoice, and then spend the next month sending awkward follow-up emails. The worst part is you feel like you're being annoying for asking for money you already earned." },
+    ],
+    searchTerms: ["invoice late payment", "client won't pay", "cash flow freelance", "getting paid"],
+    tips: [
+      "Comment on posts that are 1-6 hours old — new enough to get seen, old enough to have traction",
+      "Don't worry about upvotes today — you're building a history, not chasing karma",
+      "Read more than you write. Absorb the tone and culture of each sub",
+    ]
+  },
+  {
+    day: 2, title: "Day 2 — Build Karma in Friendly Subs", theme: "Target high-traffic subs where helpful comments earn easy upvotes.",
+    targetComments: 5,
+    tasks: [
+      { id: "d2t1", text: "Comment on 2 project showcases in r/SideProject with specific feedback", sub: "r/SideProject" },
+      { id: "d2t2", text: "Share a technical insight in r/webdev (Stripe, APIs, email, etc.)", sub: "r/webdev" },
+      { id: "d2t3", text: "Find a new post in r/Entrepreneur and answer their question", sub: "r/Entrepreneur" },
+      { id: "d2t4", text: "Comment on an invoicing/cash flow post in r/smallbusiness", sub: "r/smallbusiness" },
+    ],
+    comments: [
+      { id: "d2c1", sub: "r/SideProject", type: "comment", desc: "Find a project showcase. Give specific feedback — what you liked + one suggestion + a question about their stack.", example: "This is really clean. The onboarding flow makes sense, but I'd add a progress indicator so users know they're on step 2 of 4 — reduces drop-off. What are you using for the backend?" },
+      { id: "d2c2", sub: "r/SideProject", type: "comment", desc: "Second project. Same approach — genuine, specific, helpful.", example: "I like that you kept the pricing simple — two tiers is smart at this stage. One thing: your landing page headline says 'boost productivity' which is pretty generic. What if you led with the specific problem it solves?" },
+      { id: "d2c3", sub: "r/webdev", type: "comment", desc: "Find a technical discussion near your domain (APIs, Stripe, email systems).", example: "One thing I learned the hard way with Stripe webhooks — you need to handle idempotency. Stripe can send the same event multiple times, so if you're triggering an action off invoice.payment_failed, make sure you're checking if you've already processed that event ID." },
+      { id: "d2c4", sub: "r/Entrepreneur", type: "comment", desc: "Sort by New. Answer a question with real experience.", example: "" },
+      { id: "d2c5", sub: "r/smallbusiness", type: "comment", desc: "Different angle from yesterday on payments/invoicing.", example: "Something I wish I'd done earlier — automate the follow-up process. I used to manually send reminder emails and I'd always either send them too early (felt pushy) or too late (they'd already forgotten). Having a system that just handles it on a schedule took the emotion out of it." },
+    ],
+    searchTerms: ["invoice late payment", "client won't pay", "side project feedback", "getting paid"],
+    tips: [
+      "r/SideProject is your highest-value sub — being active here builds cred for your Day 9 post",
+      "Technical comments in r/webdev can earn 20+ upvotes if they save someone debugging time",
+      "Comment on posts 1-6 hours old for best visibility",
+    ]
+  },
+  {
+    day: 3, title: "Day 3 — Go Deeper on Niche Subs", theme: "Start building presence in SaaS-specific communities.",
+    targetComments: 5,
+    tasks: [
+      { id: "d3t1", text: "Comment on a validation/first-users post in r/SaaS", sub: "r/SaaS" },
+      { id: "d3t2", text: "Give feedback on a launch in r/microsaas", sub: "r/microsaas" },
+      { id: "d3t3", text: "Ask a smart question on a building-in-public post in r/indiehackers", sub: "r/indiehackers" },
+      { id: "d3t4", text: "Comment in r/freelance on a different topic (pricing, proposals, boundaries)", sub: "r/freelance" },
+      { id: "d3t5", text: "Comment on a cash flow post in r/smallbusiness", sub: "r/smallbusiness" },
+    ],
+    comments: [
+      { id: "d3c1", sub: "r/SaaS", type: "comment", desc: "Find a 'how to get first users' or 'how to validate' post. Share tactical advice.", example: "Before I wrote a single line of code I spent two weeks in subreddits where my target users hang out, just reading what they complained about. Found the same pain point mentioned over and over. That gave me way more confidence than any survey would have." },
+      { id: "d3c2", sub: "r/microsaas", type: "comment", desc: "Find a launch post. Give genuine feedback + ask about their approach.", example: "" },
+      { id: "d3c3", sub: "r/indiehackers", type: "comment", desc: "Find a revenue update or build-in-public post. Ask a specific question.", example: "Curious about your churn — are the people leaving because they found an alternative or because they didn't need the tool anymore? That distinction completely changes how you'd fix it." },
+      { id: "d3c4", sub: "r/freelance", type: "comment", desc: "Different topic today — pricing, client boundaries, proposals.", example: "" },
+      { id: "d3c5", sub: "r/smallbusiness", type: "comment", desc: "Continue building authority on payments/invoicing.", example: "" },
+    ],
+    searchTerms: ["invoice late payment", "first users", "validate idea", "cash flow freelance"],
+    tips: [
+      "By end of today you should have ~30-50 karma. Check your profile.",
+      "r/indiehackers only allows ONE promotional post ever — so be a genuine community member first",
+      "In r/SaaS, specific numbers always beat vague advice. Use real metrics when you can.",
+    ]
+  },
+  {
+    day: 4, title: "Day 4 — High-Value Expert Answers", theme: "Write 1 detailed, high-effort comment that can earn 10+ upvotes.",
+    targetComments: 4,
+    tasks: [
+      { id: "d4t1", text: "Write one LONG comment (8-12 sentences) about late payments/invoicing", sub: "r/smallbusiness" },
+      { id: "d4t2", text: "Comment on a strategy discussion in r/SaaS", sub: "r/SaaS" },
+      { id: "d4t3", text: "Give project feedback in r/SideProject", sub: "r/SideProject" },
+      { id: "d4t4", text: "Answer a technical question in r/webdev", sub: "r/webdev" },
+    ],
+    comments: [
+      { id: "d4c1", sub: "r/Entrepreneur or r/smallbusiness", type: "detailed comment", desc: "Find a post about cash flow, late payments, or invoicing. Write a DETAILED response (8-12 sentences) covering: when to send reminders, how to word escalating follow-ups, when to push vs write off, payment terms that prevent issues. DO NOT mention ChaseInvoices.", example: "Late payments almost killed my freelancing business. Here's what I learned after dealing with it for 2+ years:\n\nFirst, your payment terms matter more than your follow-up strategy. Net 15 instead of net 30 cut my late payments by about 40%. I also started requiring 50% upfront for any project over $2K.\n\nFor the invoices that do go overdue, timing your follow-ups matters. Day 1 after due date: short, friendly reminder. Day 3: slightly more direct, asking if there's an issue. Day 7: firm but professional, referencing the original terms. Day 14+: this is where you need to decide if the relationship is worth preserving.\n\nThe tone escalation is key — you're not being aggressive, you're being progressively more clear that this is a priority.\n\nBiggest lesson: automate what you can. The emotional labor of manually chasing payments is worse than the financial hit. Even a simple email sequence takes the awkwardness out of it.\n\nAnd honestly? The clients who pay late once will almost always pay late again. Factor that into whether you want to keep working with them." },
+      { id: "d4c2", sub: "r/SaaS", type: "comment", desc: "Strategy or tactical discussion.", example: "" },
+      { id: "d4c3", sub: "r/SideProject", type: "comment", desc: "Project feedback.", example: "" },
+      { id: "d4c4", sub: "r/webdev", type: "comment", desc: "Technical question.", example: "" },
+    ],
+    searchTerms: ["invoice follow up", "accounts receivable", "payment terms", "chasing clients"],
+    tips: [
+      "Your long comment today is the most important thing you'll write this week. Take your time.",
+      "Long, helpful comments can earn 20-50+ upvotes and establish you as a domain expert",
+      "If anyone replies asking 'what tools do you use?' — answer helpfully but DON'T mention your product yet",
+    ]
+  },
+  {
+    day: 5, title: "Day 5 — Engage in Conversations", theme: "Reply to responses from days 1-4. Start new threads.",
+    targetComments: 4,
+    tasks: [
+      { id: "d5t1", text: "Reply to anyone who responded to your comments from days 1-4", sub: "" },
+      { id: "d5t2", text: "Roast someone's startup in r/roastmystartup (builds cred for your own roast)", sub: "r/roastmystartup" },
+      { id: "d5t3", text: "Comment in r/microsaas or r/IMadeThis", sub: "r/microsaas" },
+      { id: "d5t4", text: "Continue presence in r/freelance", sub: "r/freelance" },
+    ],
+    comments: [
+      { id: "d5c1", sub: "r/roastmystartup", type: "roast", desc: "Give someone a genuine, constructive roast. Be specific about landing page issues, value prop clarity, UX problems.", example: "Landing page: I don't understand what this does until the third scroll. Your headline says 'streamline your workflow' which could mean literally anything. Tell me the specific problem in the first sentence.\n\nAlso the pricing page has 4 tiers — that's at least 2 too many for something this early. Pick the one most people choose and make that the default." },
+      { id: "d5c2", sub: "r/microsaas", type: "comment", desc: "Share an observation or ask a genuine question.", example: "" },
+      { id: "d5c3", sub: "r/IMadeThis", type: "comment", desc: "Comment on 1-2 projects. Specific compliments + critiques.", example: "" },
+      { id: "d5c4", sub: "r/freelance", type: "comment", desc: "Stay present. Different topic from before.", example: "" },
+    ],
+    searchTerms: ["roast my startup", "feedback landing page", "side project launched", "built a tool"],
+    tips: [
+      "Replying to replies earns double karma and shows Reddit you're a real human",
+      "Your roast in r/roastmystartup builds credibility for YOUR roast post on Day 10",
+      "You should be at ~70-100 karma by now. If lower, focus on longer, more helpful comments.",
+    ]
+  },
+  {
+    day: 6, title: "Day 6 — Establish Expertise", theme: "Double down on your authority in invoicing/payments.",
+    targetComments: 5,
+    tasks: [
+      { id: "d6t1", text: "Write another high-effort comment about payments in r/smallbusiness", sub: "r/smallbusiness" },
+      { id: "d6t2", text: "Comment on invoicing/cash flow post in r/freelance", sub: "r/freelance" },
+      { id: "d6t3", text: "Engage in r/SaaS discussion about Stripe or small business tools", sub: "r/SaaS" },
+      { id: "d6t4", text: "Share a respectful contrarian take in r/Entrepreneur", sub: "r/Entrepreneur" },
+      { id: "d6t5", text: "Give project feedback in r/SideProject", sub: "r/SideProject" },
+    ],
+    comments: [
+      { id: "d6c1", sub: "r/smallbusiness", type: "detailed comment", desc: "Another high-effort comment on payments/invoicing. You want multiple visible comments in this niche.", example: "" },
+      { id: "d6c2", sub: "r/freelance", type: "comment", desc: "Invoicing or cash flow angle.", example: "" },
+      { id: "d6c3", sub: "r/SaaS", type: "comment", desc: "Stripe integrations or building for small businesses.", example: "" },
+      { id: "d6c4", sub: "r/Entrepreneur", type: "comment", desc: "Find a post you disagree with. Disagree respectfully with reasons.", example: "" },
+      { id: "d6c5", sub: "r/SideProject", type: "comment", desc: "Detailed project feedback.", example: "" },
+    ],
+    searchTerms: ["invoice follow up", "accounts receivable", "stripe integration", "chasing clients"],
+    tips: [
+      "Upvote 10-15 posts/comments you genuinely like today — signals 'real user' to Reddit's algorithm",
+      "When someone clicks your profile, they should see a clear pattern: 'this person knows invoicing'",
+      "Contrarian comments that are well-reasoned get high engagement in r/Entrepreneur",
+    ]
+  },
+  {
+    day: 7, title: "Day 7 — Plant Seeds", theme: "Start casually mentioning you're building something. No links, no names.",
+    targetComments: 4,
+    tasks: [
+      { id: "d7t1", text: "Casually mention building a tool (NO name, NO link) in a payment-related thread", sub: "r/smallbusiness" },
+      { id: "d7t2", text: "Share what you're learning building your own thing in r/microsaas", sub: "r/microsaas" },
+      { id: "d7t3", text: "Roast another startup in r/roastmystartup", sub: "r/roastmystartup" },
+      { id: "d7t4", text: "Normal helpful comment in r/SaaS", sub: "r/SaaS" },
+    ],
+    comments: [
+      { id: "d7c1", sub: "r/smallbusiness or r/freelance", type: "seed comment", desc: "When someone posts about chasing invoices, mention you started building something. Keep it vague. No link, no name.", example: "I got so tired of this exact problem that I actually started building a small tool to automate the follow-up emails. Still figuring it out, but even the janky first version saved me from so many awkward conversations." },
+      { id: "d7c2", sub: "r/microsaas", type: "comment", desc: "Comment on a validation or launch post. Share what you're learning from building without naming your product.", example: "" },
+      { id: "d7c3", sub: "r/roastmystartup", type: "roast", desc: "Build more credibility for your Day 10 post.", example: "" },
+      { id: "d7c4", sub: "r/SaaS", type: "comment", desc: "Normal helpful comment.", example: "" },
+    ],
+    searchTerms: ["built a tool", "micro saas launch", "building in public", "invoice automation"],
+    tips: [
+      "If someone asks 'what tool?' — say 'something I'm building, super early. Happy to share when it's more ready.' This creates curiosity.",
+      "DO NOT link to anything today. The mystery is the point.",
+      "You should be at ~120-160 karma. You're almost ready to post.",
+    ]
+  },
+  {
+    day: 8, title: "Day 8 — Final Warm-Up + Prep", theme: "Last day of pure commenting. Prepare your actual posts.",
+    targetComments: 3,
+    tasks: [
+      { id: "d8t1", text: "Comment in r/SideProject (recent activity before tomorrow's post)", sub: "r/SideProject" },
+      { id: "d8t2", text: "Roast someone in r/roastmystartup (recent activity before Day 10 post)", sub: "r/roastmystartup" },
+      { id: "d8t3", text: "Comment in r/freelance or r/smallbusiness", sub: "r/freelance" },
+      { id: "d8t4", text: "Finalize your r/SideProject post — review, customize, make it yours", sub: "r/SideProject" },
+      { id: "d8t5", text: "Finalize your r/roastmystartup post — review and personalize", sub: "r/roastmystartup" },
+      { id: "d8t6", text: "Take screenshots or record a GIF of ChaseInvoices dashboard", sub: "" },
+      { id: "d8t7", text: "Review chaseinvoices.com — make sure landing page is ready for traffic", sub: "" },
+    ],
+    comments: [
+      { id: "d8c1", sub: "r/SideProject", type: "comment", desc: "Give feedback on a project. You want recent activity here before posting tomorrow.", example: "" },
+      { id: "d8c2", sub: "r/roastmystartup", type: "roast", desc: "Roast another startup. Same reason — recent activity.", example: "" },
+      { id: "d8c3", sub: "r/freelance or r/smallbusiness", type: "comment", desc: "One more helpful comment.", example: "" },
+    ],
+    searchTerms: ["side project feedback", "roast my startup", "micro saas launch"],
+    tips: [
+      "Spend extra time on your landing page today — people WILL click through from your posts",
+      "Visual posts (screenshots, GIFs) get 3-5x more engagement on r/SideProject",
+      "Read your post drafts out loud. If anything sounds like an ad, rewrite it.",
+    ]
+  },
+  {
+    day: 9, title: "Day 9 — FIRST POST", theme: "Post #1 goes live on r/SideProject. This is launch day.",
+    targetComments: 0,
+    tasks: [
+      { id: "d9t1", text: "Post to r/SideProject between 6-8 AM EST (Tue-Thu)", sub: "r/SideProject" },
+      { id: "d9t2", text: "Include screenshot/GIF in the post", sub: "" },
+      { id: "d9t3", text: "Open sub in incognito — confirm post is visible", sub: "" },
+      { id: "d9t4", text: "Stay online for 2 hours — reply to EVERY comment within minutes", sub: "" },
+      { id: "d9t5", text: "Check back 3+ more times throughout the day", sub: "" },
+      { id: "d9t6", text: "DO NOT post to any other sub today", sub: "" },
+    ],
+    comments: [
+      { id: "d9c1", sub: "r/SideProject", type: "post", desc: "Post your prepared r/SideProject content. Include visuals. Ask for feedback.", example: "" },
+    ],
+    searchTerms: [],
+    tips: [
+      "If the post doesn't appear in incognito, message the mods: 'Hi, I posted [title] and it doesn't seem visible. I've been active in the community — could you check if it got caught in a filter?'",
+      "Add VALUE in your replies — don't just say 'thanks!' Answer questions thoroughly.",
+      "Every comment on your post = more visibility in the algorithm. Engage with everything.",
+      "DO NOT delete and repost if engagement is low. Reddit flags this behavior.",
+    ]
+  },
+  {
+    day: 10, title: "Day 10 — SECOND POST + Scale", theme: "Post #2 on r/roastmystartup. Map your next 10 days.",
+    targetComments: 2,
+    tasks: [
+      { id: "d10t1", text: "Wait 24+ hours after Day 9 post before posting again", sub: "" },
+      { id: "d10t2", text: "Post to r/roastmystartup between 6-8 AM EST", sub: "r/roastmystartup" },
+      { id: "d10t3", text: "Check visibility in incognito", sub: "" },
+      { id: "d10t4", text: "Respond to EVERY comment — especially harsh ones. Thank roasters.", sub: "" },
+      { id: "d10t5", text: "Go back to Day 9 post and reply to any new comments", sub: "r/SideProject" },
+      { id: "d10t6", text: "Write 2 normal comments in other subs to maintain activity", sub: "" },
+      { id: "d10t7", text: "Plan your Week 2-3 posting schedule (r/microsaas, r/IMadeThis, r/indiehackers)", sub: "" },
+    ],
+    comments: [
+      { id: "d10c1", sub: "r/roastmystartup", type: "post", desc: "Post your prepared roast request. Invite brutal honesty. Respond to everything.", example: "" },
+      { id: "d10c2", sub: "any 2 subs", type: "comment", desc: "Write 2 normal comments to maintain non-promotional activity.", example: "" },
+    ],
+    searchTerms: [],
+    tips: [
+      "If someone roasts you hard, thank them and tell them specifically what you'll change. This builds massive credibility.",
+      "Don't get defensive. The community is testing if you can take it.",
+      "After today, continue posting every 3-5 days to new subs: r/microsaas → r/IMadeThis → r/indiehackers → r/SaaS",
+      "Maintain 3-4 comments per day across all subs, even after you've started posting.",
+    ]
+  },
+];
+
+const SUBREDDITS = [
+  "r/SideProject", "r/roastmystartup", "r/indiehackers", "r/SaaS",
+  "r/smallbusiness", "r/Entrepreneur", "r/freelance", "r/webdev",
+  "r/microsaas", "r/IMadeThis", "r/ShowMeYourSaaS"
+];
+
+const COMMENT_TYPES = ["comment", "detailed comment", "post", "roast", "seed comment", "reply"];
+
+// ============ STATE ============
+let state = loadState();
+let currentDay = state.currentDay || 1;
+let editingTask = null;   // { day, idx }
+let editingComment = null; // { day, idx }
+
+function defaultState() {
+  return {
+    currentDay: 1,
+    karma: Array(10).fill(0),
+    tasks: {},
+    logs: {},
+    daysCompleted: [],
+    taskEdits: {},     // "d1t1" -> { text, sub }
+    commentEdits: {},  // "d1c1" -> { sub, type, desc }
+    customTasks: {},   // day -> [{ id, text, sub }]
+    customComments: {},// day -> [{ id, sub, type, desc, example }]
+    finderSubs: {},    // day -> [sub names]
+
+    finderSort: "new",
+  };
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('redditTracker');
+    if (!s) return defaultState();
+    const parsed = JSON.parse(s);
+    // Merge with defaults for new fields
+    const def = defaultState();
+    for (const k of Object.keys(def)) {
+      if (!(k in parsed)) parsed[k] = def[k];
+    }
+    return parsed;
+  } catch { return defaultState(); }
+}
+
+function saveState() {
+  localStorage.setItem('redditTracker', JSON.stringify(state));
+}
+
+// ============ DATA HELPERS ============
+function getTasksForDay(dayNum) {
+  const dayData = DEFAULT_DAYS.find(d => d.day === dayNum);
+  if (!dayData) return [];
+  const tasks = dayData.tasks.map(t => {
+    const edit = state.taskEdits[t.id];
+    return edit ? { ...t, text: edit.text, sub: edit.sub } : { ...t };
+  });
+  const custom = state.customTasks[dayNum] || [];
+  return [...tasks, ...custom];
+}
+
+function getCommentsForDay(dayNum) {
+  const dayData = DEFAULT_DAYS.find(d => d.day === dayNum);
+  if (!dayData) return [];
+  const comments = dayData.comments.map(c => {
+    const edit = state.commentEdits[c.id];
+    return edit ? { ...c, sub: edit.sub, type: edit.type, desc: edit.desc } : { ...c };
+  });
+  const custom = state.customComments[dayNum] || [];
+  return [...comments, ...custom];
+}
+
+function getFinderSubs(dayNum) {
+  if (state.finderSubs[dayNum] && state.finderSubs[dayNum].length > 0) {
+    return state.finderSubs[dayNum];
+  }
+  // Default: pick subs from today's comments
+  const comments = getCommentsForDay(dayNum);
+  const subs = [...new Set(comments.map(c => c.sub.split(' or ')[0].trim()).filter(s => s && s.startsWith('r/')))];
+  return subs.length > 0 ? subs : ["r/smallbusiness", "r/freelance", "r/SideProject"];
+}
+
+// ============ RENDER ============
+function render() {
+  renderProgressTrack();
+  renderStats();
+  renderDayPanel();
+}
+
+function renderProgressTrack() {
+  const track = document.getElementById('progressTrack');
+  let html = '';
+  DEFAULT_DAYS.forEach((d, i) => {
+    const isCompleted = state.daysCompleted.includes(d.day);
+    const isActive = d.day === currentDay;
+    const cls = isCompleted ? 'completed' : (isActive ? 'active' : '');
+    html += `<div class="day-dot ${cls}" onclick="selectDay(${d.day})">
+      <span class="day-num">${d.day}</span><span>Day</span>
+    </div>`;
+    if (i < DEFAULT_DAYS.length - 1) {
+      html += `<div class="progress-connector ${isCompleted ? 'done' : ''}"></div>`;
+    }
+  });
+  track.innerHTML = html;
+}
+
+function renderStats() {
+  const latestKarma = [...state.karma].reverse().find(k => k > 0) || 0;
+  document.getElementById('totalKarma').textContent = latestKarma;
+  let totalComments = 0, totalPosts = 0;
+  Object.values(state.logs).forEach(dayLogs => {
+    dayLogs.forEach(l => { if (l.type === 'post') totalPosts++; else totalComments++; });
+  });
+  document.getElementById('totalComments').textContent = totalComments;
+  document.getElementById('totalPosts').textContent = totalPosts;
+  let streak = 0;
+  for (let i = 1; i <= 10; i++) {
+    if (state.daysCompleted.includes(i)) streak = i; else break;
+  }
+  document.getElementById('dayStreak').textContent = streak;
+}
+
+function renderDayPanel() {
+  const d = DEFAULT_DAYS.find(d => d.day === currentDay);
+  if (!d) return;
+  const panel = document.getElementById('dayPanel');
+  const isCompleted = state.daysCompleted.includes(d.day);
+  const tasks = getTasksForDay(d.day);
+  const comments = getCommentsForDay(d.day);
+  const dayLogs = state.logs[d.day] || [];
+
+  let html = `
+    <div class="day-header">
+      <div>
+        <div class="day-title">${d.title}</div>
+        <div class="day-theme">${d.theme}</div>
+      </div>
+      <button class="day-status-btn ${isCompleted ? 'done' : ''}" onclick="toggleDayComplete(${d.day})">
+        ${isCompleted ? '✓ Completed' : 'Mark Complete'}
+      </button>
+    </div>
+    <div class="day-content">`;
+
+  // ---- REDDIT FINDER ----
+  const finderSubs = getFinderSubs(d.day);
+
+  html += `<div class="finder-section">
+    <div class="finder-title">🔍 Find Posts to Comment On</div>
+    <div class="finder-sub">Browse your target subreddits for recent posts worth commenting on. Click to select subs, then hit Browse.</div>
+
+    <div class="finder-subs" id="finderSubChips">`;
+  SUBREDDITS.forEach(sub => {
+    const active = finderSubs.includes(sub);
+    html += `<div class="finder-sub-chip ${active ? 'active' : ''}" onclick="toggleFinderSub(${d.day}, '${sub}')">${sub}</div>`;
+  });
+  html += `</div>
+
+    <div class="finder-controls">
+      <select class="finder-select" id="finderSort" onchange="state.finderSort=this.value;saveState();">
+        <option value="new" ${state.finderSort==='new'?'selected':''}>New</option>
+        <option value="hot" ${state.finderSort==='hot'?'selected':''}>Hot</option>
+        <option value="rising" ${state.finderSort==='rising'?'selected':''}>Rising</option>
+        <option value="top" ${state.finderSort==='top'?'selected':''}>Top</option>
+      </select>
+      <button class="finder-go-btn" onclick="browseReddit(${d.day})">🔍 Browse ${finderSubs.length} Subreddit${finderSubs.length !== 1 ? 's' : ''}</button>
+    </div>
+
+    <div class="finder-links" id="finderLinks"></div>
+  </div>`;
+
+  // ---- TASKS ----
+  html += `<div class="task-section">
+    <div class="task-section-header">
+      <div class="task-section-title">Tasks for today</div>
+      <button class="add-btn" onclick="addCustomTask(${d.day})">+ Add task</button>
+    </div>`;
+  tasks.forEach((t, i) => {
+    if (editingTask && editingTask.day === d.day && editingTask.idx === i) {
+      html += renderTaskEditRow(t, d.day, i);
+    } else {
+      const checked = state.tasks[t.id] || false;
+      const isCustom = t.id.startsWith('custom_');
+      const isEdited = state.taskEdits[t.id];
+      html += `<div class="task">
+        <input type="checkbox" id="${t.id}" ${checked ? 'checked' : ''} onchange="toggleTask('${t.id}')">
+        <label class="task-check" for="${t.id}"></label>
+        <div class="task-text">
+          ${t.sub ? `<span class="sub-tag">${t.sub}</span> ` : ''}${escapeHtml(t.text)}
+          ${isEdited ? '<span style="font-size:10px;color:var(--orange);margin-left:6px;">(edited)</span>' : ''}
+        </div>
+        <div class="task-actions">
+          <button class="task-action-btn" onclick="startEditTask(${d.day}, ${i})" title="Edit">✎</button>
+          ${isCustom ? `<button class="task-action-btn delete" onclick="deleteCustomTask(${d.day}, '${t.id}')" title="Delete">✕</button>` : ''}
+          ${isEdited ? `<button class="task-action-btn" onclick="resetTaskEdit('${t.id}')" title="Reset to default" style="font-size:11px;">↺</button>` : ''}
+        </div>
+      </div>`;
+    }
+  });
+  html += `</div>`;
+
+  // ---- COMMENT GUIDES ----
+  if (comments.length > 0 || d.day <= 8) {
+    html += `<div class="task-section">
+      <div class="task-section-header">
+        <div class="task-section-title">${d.day >= 9 ? 'Posts & Activity' : 'Comments to write'} (${comments.length})</div>
+        <button class="add-btn" onclick="addCustomComment(${d.day})">+ Add comment guide</button>
+      </div>`;
+    comments.forEach((c, ci) => {
+      if (editingComment && editingComment.day === d.day && editingComment.idx === ci) {
+        html += renderCommentEditRow(c, d.day, ci);
+      } else {
+        const isCustom = c.id.startsWith('custom_');
+        const isEdited = state.commentEdits[c.id];
+        const subForSearch = c.sub.split(' or ')[0].trim().replace('r/', '');
+        html += `<div class="comment-card">
+          <div class="comment-card-header">
+            <span class="sub-tag">${c.sub}</span>
+            <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">${c.type}</span>
+            ${isEdited ? '<span style="font-size:10px;color:var(--orange);margin-left:4px;">(edited)</span>' : ''}
+            <div class="comment-card-actions">
+              <button class="finder-quick-btn" onclick="quickBrowse('${subForSearch}')" title="Browse ${c.sub}">🔍 Browse</button>
+              <button class="task-action-btn" onclick="startEditComment(${d.day}, ${ci})" title="Edit">✎</button>
+              ${isCustom ? `<button class="task-action-btn delete" onclick="deleteCustomComment(${d.day}, '${c.id}')" title="Delete">✕</button>` : ''}
+              ${isEdited ? `<button class="task-action-btn" onclick="resetCommentEdit('${c.id}')" title="Reset" style="font-size:11px;">↺</button>` : ''}
+            </div>
+          </div>
+          <div class="task-text">${escapeHtml(c.desc)}</div>`;
+        if (c.example) {
+          html += `<div class="example-section">
+            <button class="example-toggle" onclick="toggleExample(this)">▸ Show example</button>
+            <div class="example-content">
+              <div class="example-label">Example (adapt, don't copy)</div>
+              <div class="example-comment">${escapeHtml(c.example)}</div>
+            </div>
+          </div>`;
+        }
+        html += `</div>`;
+      }
+    });
+    html += `</div>`;
+  }
+
+  // ---- TIPS ----
+  html += `<div class="tips-panel">
+    <div class="tips-title">💡 Tips for today</div>`;
+  d.tips.forEach(t => { html += `<div class="tip">${t}</div>`; });
+  html += `</div>`;
+
+  // ---- KARMA ----
+  html += `<div class="karma-input-row">
+    <span class="karma-input-label">Update your karma count:</span>
+    <input type="number" class="karma-input" id="karmaInput" value="${state.karma[d.day - 1] || ''}" placeholder="0" min="0">
+    <button class="karma-save" onclick="saveKarma(${d.day})">Save</button>
+  </div>`;
+
+  // ---- ACTIVITY LOG ----
+  html += `<div class="log-section">
+    <div class="log-title">📝 Activity Log</div>
+    <div class="log-subtitle">Paste your comments, posts, and notes here. This feeds into Claude for personalized feedback.</div>
+    <div class="log-entries" id="logEntries">`;
+  dayLogs.forEach((l, li) => {
+    html += `<div class="log-entry">
+      <button class="log-entry-delete" onclick="deleteLog(${d.day}, ${li})" title="Delete">✕</button>
+      <div class="log-entry-header">
+        <span class="log-entry-sub">${l.sub} — ${l.type}</span>
+        <span class="log-entry-meta">${l.time}</span>
+      </div>
+      <div class="log-entry-text">${escapeHtml(l.text)}</div>
+    </div>`;
+  });
+  html += `</div>
+    <div class="log-input-area">
+      <div class="log-input-row">
+        <select class="log-select" id="logSub">
+          ${SUBREDDITS.map(s => `<option value="${s}">${s}</option>`).join('')}
+          <option value="Other">Other</option>
+        </select>
+        <select class="log-select log-type-select" id="logType">
+          <option value="comment">Comment</option>
+          <option value="post">Post</option>
+          <option value="reply">Reply to reply</option>
+          <option value="note">Note to self</option>
+        </select>
+      </div>
+      <textarea class="log-textarea" id="logText" placeholder="Paste what you wrote, the post URL, or any notes about what happened..."></textarea>
+      <div class="log-actions">
+        <button class="btn btn-primary" onclick="addLog(${d.day})">Save Entry</button>
+      </div>
+    </div>
+  </div>`;
+
+  // ---- CLAUDE ----
+  html += `<div class="claude-section">
+    <div class="claude-section-title">🤖 Get Feedback from Claude</div>
+    <div class="claude-section-sub">Generates a prompt with all your Day ${d.day} activity. Copy and paste into Claude for personalized tips.</div>
+    <div class="claude-prompt-preview" id="claudePreview">${escapeHtml(buildClaudePrompt(d.day))}</div>
+    <div class="claude-actions">
+      <button class="btn btn-claude" onclick="copyClaudePrompt(${d.day})">📋 Copy Day ${d.day} Prompt</button>
+      <button class="btn btn-secondary" onclick="copyFullHistory()">📊 Copy Full History</button>
+    </div>
+  </div>`;
+
+  html += `</div>`;
+  panel.innerHTML = html;
+}
+
+// ============ EDIT ROW RENDERERS ============
+function renderTaskEditRow(t, day, idx) {
+  return `<div class="edit-row">
+    <div class="edit-row-inputs">
+      <input type="text" class="edit-text-input" id="editTaskText" value="${escapeAttr(t.text)}">
+      <div class="edit-selects">
+        <select class="edit-select" id="editTaskSub">
+          <option value="" ${!t.sub ? 'selected' : ''}>No subreddit</option>
+          ${SUBREDDITS.map(s => `<option value="${s}" ${t.sub === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="edit-actions">
+        <button class="edit-btn edit-btn-save" onclick="saveTaskEdit(${day}, ${idx})">Save</button>
+        <button class="edit-btn edit-btn-cancel" onclick="cancelEdit()">Cancel</button>
+        ${!t.id.startsWith('custom_') ? `<button class="edit-btn-reset" onclick="resetTaskEdit('${t.id}');cancelEdit();">Reset to default</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderCommentEditRow(c, day, idx) {
+  return `<div class="edit-row">
+    <div class="edit-row-inputs">
+      <div class="edit-selects">
+        <select class="edit-select" id="editCommentSub">
+          ${SUBREDDITS.map(s => `<option value="${s}" ${c.sub === s ? 'selected' : ''}>${s}</option>`).join('')}
+          <option value="${c.sub}" ${!SUBREDDITS.includes(c.sub) ? 'selected' : ''}>${!SUBREDDITS.includes(c.sub) ? c.sub : ''}</option>
+        </select>
+        <select class="edit-select" id="editCommentType">
+          ${COMMENT_TYPES.map(t => `<option value="${t}" ${c.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <textarea class="edit-text-input" id="editCommentDesc" rows="3" style="resize:vertical;">${escapeHtml(c.desc)}</textarea>
+      <div class="edit-actions">
+        <button class="edit-btn edit-btn-save" onclick="saveCommentEdit(${day}, ${idx})">Save</button>
+        <button class="edit-btn edit-btn-cancel" onclick="cancelEdit()">Cancel</button>
+        ${!c.id.startsWith('custom_') ? `<button class="edit-btn-reset" onclick="resetCommentEdit('${c.id}');cancelEdit();">Reset to default</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ============ TASK EDITING ============
+function startEditTask(day, idx) {
+  editingTask = { day, idx };
+  editingComment = null;
+  renderDayPanel();
+}
+
+function saveTaskEdit(day, idx) {
+  const text = document.getElementById('editTaskText').value.trim();
+  const sub = document.getElementById('editTaskSub').value;
+  if (!text) return;
+
+  const tasks = getTasksForDay(day);
+  const task = tasks[idx];
+
+  if (task.id.startsWith('custom_')) {
+    const customs = state.customTasks[day] || [];
+    const ci = customs.findIndex(c => c.id === task.id);
+    if (ci >= 0) { customs[ci].text = text; customs[ci].sub = sub; }
+  } else {
+    state.taskEdits[task.id] = { text, sub };
+  }
+
+  editingTask = null;
+  saveState();
+  renderDayPanel();
+  showToast('Task updated');
+}
+
+function resetTaskEdit(taskId) {
+  delete state.taskEdits[taskId];
+  saveState();
+  renderDayPanel();
+}
+
+function addCustomTask(day) {
+  const id = 'custom_t_' + Date.now();
+  if (!state.customTasks[day]) state.customTasks[day] = [];
+  state.customTasks[day].push({ id, text: 'New task — click edit to customize', sub: '' });
+  saveState();
+  // Start editing the new task immediately
+  const tasks = getTasksForDay(day);
+  editingTask = { day, idx: tasks.length - 1 };
+  editingComment = null;
+  renderDayPanel();
+}
+
+function deleteCustomTask(day, taskId) {
+  if (!state.customTasks[day]) return;
+  state.customTasks[day] = state.customTasks[day].filter(t => t.id !== taskId);
+  delete state.tasks[taskId];
+  saveState();
+  renderDayPanel();
+}
+
+// ============ COMMENT EDITING ============
+function startEditComment(day, idx) {
+  editingComment = { day, idx };
+  editingTask = null;
+  renderDayPanel();
+}
+
+function saveCommentEdit(day, idx) {
+  const sub = document.getElementById('editCommentSub').value;
+  const type = document.getElementById('editCommentType').value;
+  const desc = document.getElementById('editCommentDesc').value.trim();
+  if (!desc) return;
+
+  const comments = getCommentsForDay(day);
+  const comment = comments[idx];
+
+  if (comment.id.startsWith('custom_')) {
+    const customs = state.customComments[day] || [];
+    const ci = customs.findIndex(c => c.id === comment.id);
+    if (ci >= 0) { customs[ci].sub = sub; customs[ci].type = type; customs[ci].desc = desc; }
+  } else {
+    state.commentEdits[comment.id] = { sub, type, desc };
+  }
+
+  editingComment = null;
+  saveState();
+  renderDayPanel();
+  showToast('Comment guide updated');
+}
+
+function resetCommentEdit(commentId) {
+  delete state.commentEdits[commentId];
+  saveState();
+  renderDayPanel();
+}
+
+function addCustomComment(day) {
+  const id = 'custom_c_' + Date.now();
+  if (!state.customComments[day]) state.customComments[day] = [];
+  state.customComments[day].push({ id, sub: 'r/SideProject', type: 'comment', desc: 'New comment guide — click edit to customize', example: '' });
+  saveState();
+  const comments = getCommentsForDay(day);
+  editingComment = { day, idx: comments.length - 1 };
+  editingTask = null;
+  renderDayPanel();
+}
+
+function deleteCustomComment(day, commentId) {
+  if (!state.customComments[day]) return;
+  state.customComments[day] = state.customComments[day].filter(c => c.id !== commentId);
+  saveState();
+  renderDayPanel();
+}
+
+function cancelEdit() {
+  editingTask = null;
+  editingComment = null;
+  renderDayPanel();
+}
+
+// ============ REDDIT FINDER ============
+function browseReddit(day) {
+  const subs = getFinderSubs(day);
+  const sort = state.finderSort || 'new';
+
+  if (subs.length === 0) { showToast('Select at least one subreddit'); return; }
+
+  // Build URLs
+  const urls = subs.map(sub => {
+    const subName = sub.replace('r/', '');
+    if (sort === 'top') {
+      return `https://www.reddit.com/r/${subName}/top/?t=week`;
+    }
+    return `https://www.reddit.com/r/${subName}/${sort}/`;
+  });
+
+  // Open first tab immediately (always works)
+  window.open(urls[0], '_blank');
+
+  // Open remaining tabs with small delays to avoid popup blocker
+  urls.slice(1).forEach((url, i) => {
+    setTimeout(() => { window.open(url, '_blank'); }, (i + 1) * 300);
+  });
+
+  // Also show clickable links as fallback in case popup blocker catches some
+  const linksDiv = document.getElementById('finderLinks');
+  if (linksDiv) {
+    linksDiv.className = 'finder-links show';
+    linksDiv.innerHTML = '<span style="font-size:11px;color:var(--text-muted);margin-right:4px;">Tabs blocked? Click manually:</span>' +
+      urls.map((url, i) => `<a href="${url}" target="_blank" class="finder-link">${subs[i]}</a>`).join('');
+  }
+
+  showToast(`Opening ${urls.length} tab${urls.length > 1 ? 's' : ''}...`);
+}
+
+function quickBrowse(subName) {
+  const sort = state.finderSort || 'new';
+  const url = sort === 'top'
+    ? `https://www.reddit.com/r/${subName}/top/?t=week`
+    : `https://www.reddit.com/r/${subName}/${sort}/`;
+  window.open(url, '_blank');
+  showToast(`Opening r/${subName}`);
+}
+
+function toggleFinderSub(day, sub) {
+  if (!state.finderSubs[day]) state.finderSubs[day] = [...getFinderSubs(day)];
+  const idx = state.finderSubs[day].indexOf(sub);
+  if (idx >= 0) state.finderSubs[day].splice(idx, 1);
+  else state.finderSubs[day].push(sub);
+  saveState();
+  renderDayPanel();
+}
+
+// ============ CORE ACTIONS ============
+function selectDay(day) {
+  currentDay = day;
+  state.currentDay = day;
+  editingTask = null;
+  editingComment = null;
+  saveState();
+  render();
+}
+
+function toggleTask(taskId) {
+  state.tasks[taskId] = !state.tasks[taskId];
+  saveState();
+  renderStats();
+}
+
+function toggleDayComplete(day) {
+  const idx = state.daysCompleted.indexOf(day);
+  if (idx >= 0) state.daysCompleted.splice(idx, 1);
+  else state.daysCompleted.push(day);
+  saveState();
+  render();
+}
+
+function saveKarma(day) {
+  const val = parseInt(document.getElementById('karmaInput').value) || 0;
+  state.karma[day - 1] = val;
+  saveState();
+  renderStats();
+  showToast('Karma updated');
+}
+
+function addLog(day) {
+  const sub = document.getElementById('logSub').value;
+  const type = document.getElementById('logType').value;
+  const text = document.getElementById('logText').value.trim();
+  if (!text) return;
+  if (!state.logs[day]) state.logs[day] = [];
+  state.logs[day].push({
+    sub, type, text,
+    time: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+  });
+  saveState();
+  renderDayPanel();
+  renderStats();
+  showToast('Entry saved');
+}
+
+function deleteLog(day, index) {
+  if (!confirm('Delete this entry?')) return;
+  state.logs[day].splice(index, 1);
+  saveState();
+  renderDayPanel();
+  renderStats();
+}
+
+function toggleExample(btn) {
+  const content = btn.nextElementSibling;
+  content.classList.toggle('show');
+  btn.textContent = content.classList.contains('show') ? '▾ Hide example' : '▸ Show example';
+}
+
+// ============ CLAUDE PROMPTS ============
+function buildClaudePrompt(day) {
+  const d = DEFAULT_DAYS.find(d => d.day === day);
+  const dayLogs = state.logs[day] || [];
+  const karma = state.karma[day - 1] || 0;
+  const tasks = getTasksForDay(day);
+  const completedTasks = tasks.filter(t => state.tasks[t.id]).length;
+
+  let prompt = `I'm on Day ${day} of my 10-day Reddit warm-up schedule for launching ChaseInvoices (automated invoice follow-up SaaS).\n\n`;
+  prompt += `Day theme: ${d.theme}\nTasks completed: ${completedTasks}/${tasks.length}\nCurrent karma: ${karma}\n\n`;
+
+  if (dayLogs.length > 0) {
+    prompt += `Here's what I did today:\n\n`;
+    dayLogs.forEach(l => { prompt += `--- ${l.type.toUpperCase()} in ${l.sub} ---\n${l.text}\n\n`; });
+  } else {
+    prompt += `I haven't logged any activity yet today.\n\n`;
+  }
+
+  prompt += `Based on my activity:\n`;
+  prompt += `1. How do my comments sound? Do they feel authentic or too promotional/forced?\n`;
+  prompt += `2. What should I do differently tomorrow?\n`;
+  prompt += `3. Any specific comments I should go back and improve or reply to?\n`;
+  prompt += `4. Am I on track for posting on Day 9?\n`;
+  prompt += `5. Rate my comments 1-10 for authenticity and helpfulness.`;
+  return prompt;
+}
+
+function buildFullHistory() {
+  let prompt = `Here's my complete Reddit warm-up history for ChaseInvoices (automated invoice follow-up SaaS):\n\n`;
+  for (let day = 1; day <= 10; day++) {
+    const dayLogs = state.logs[day] || [];
+    const karma = state.karma[day - 1] || 0;
+    const completed = state.daysCompleted.includes(day);
+    if (dayLogs.length === 0 && karma === 0) continue;
+    prompt += `=== DAY ${day} ${completed ? '(COMPLETED)' : '(IN PROGRESS)'} ===\nKarma: ${karma}\n`;
+    dayLogs.forEach(l => { prompt += `[${l.type}] ${l.sub}: ${l.text}\n`; });
+    prompt += `\n`;
+  }
+  prompt += `\nGive me a comprehensive review:\n1. Overall trajectory — am I building credibility effectively?\n2. Which comments were strongest/weakest?\n3. Are there subreddits I'm neglecting?\n4. What should I adjust for the remaining days?\n5. Am I ready to post, or do I need more warm-up?`;
+  return prompt;
+}
+
+function copyClaudePrompt(day) {
+  navigator.clipboard.writeText(buildClaudePrompt(day));
+  showToast('Prompt copied — paste it into Claude');
+}
+
+function copyFullHistory() {
+  navigator.clipboard.writeText(buildFullHistory());
+  showToast('Full history copied — paste it into Claude');
+}
+
+// ============ UTILITIES ============
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function escapeAttr(text) {
+  return text.replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast show success';
+  setTimeout(() => toast.className = 'toast', 2500);
+}
+
+function resetAll() {
+  if (!confirm('This will delete ALL your progress, logs, karma data, and edits. Are you sure?')) return;
+  if (!confirm('Really? This cannot be undone.')) return;
+  state = defaultState();
+  currentDay = 1;
+  editingTask = null;
+  editingComment = null;
+  saveState();
+  render();
+  showToast('All progress reset');
+}
+
+// ============ INIT ============
+render();
+</script>
+</body>
+</html>
